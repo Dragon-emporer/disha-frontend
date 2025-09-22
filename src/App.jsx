@@ -37,6 +37,9 @@ import {
 } from "@mui/icons-material";
 import InteractiveCalendar from "./components/InteractiveCalendar";
 import ErrorBoundary from "./components/ErrorBoundary";
+import Header from "./components/Header";
+import BackendStatusPanel from "./components/BackendStatusPanel";
+import { AuthProvider } from "./contexts/AuthContext";
 import { DEFAULT_SYMBOL, VIEW_TYPES } from "./constants";
 
 // Import new feature systems
@@ -381,6 +384,7 @@ function App() {
     <ErrorBoundary fallbackMessage="Sorry, something went wrong with the cryptocurrency calendar. Please try refreshing the page.">
       <ThemeProvider theme={theme}>
         <CssBaseline />
+        <Header />
         <Box
           sx={{
             minHeight: "100vh",
@@ -593,6 +597,7 @@ function App() {
               },
             }}
           >
+            <BackendStatusPanel />
             <InteractiveCalendar
               initialSymbol={DEFAULT_SYMBOL}
               initialViewType={VIEW_TYPES.DAILY}
@@ -1468,4 +1473,12 @@ function App() {
   );
 }
 
-export default App;
+const AppWithAuth = () => {
+  return (
+    <AuthProvider>
+      <App />
+    </AuthProvider>
+  );
+};
+
+export default AppWithAuth;

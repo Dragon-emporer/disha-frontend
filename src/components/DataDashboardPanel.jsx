@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import {
   Box,
   Typography,
@@ -272,41 +272,67 @@ const DataDashboardPanel = ({
         const rsi = 30 + Math.random() * 40;
         const macd = (Math.random() - 0.5) * 200;
 
-        chartData.push({
+        // Ensure all values are finite numbers and properly bounded
+        const safeItem = {
           date: format(date, "MMM dd"),
-          price: Math.max(price, 0), // Ensure positive price
-          volume: Math.max(volume, 0), // Ensure positive volume
-          volatility: Math.max(volatility * 100, 0), // Ensure positive volatility
-          rsi: Math.min(Math.max(rsi, 0), 100), // Clamp RSI between 0-100
-          macd: macd,
-          bollinger_upper: price * 1.02,
-          bollinger_lower: price * 0.98,
-          sma_20: price * (0.99 + Math.random() * 0.02),
+          price: Number.isFinite(price) ? Math.max(price, 1) : 45000, // Ensure positive price
+          volume: Number.isFinite(volume) ? Math.max(volume, 1) : 1000000000, // Ensure positive volume
+          volatility: Number.isFinite(volatility)
+            ? Math.max(volatility * 100, 0.1)
+            : 3, // Ensure positive volatility
+          rsi: Number.isFinite(rsi) ? Math.min(Math.max(rsi, 0), 100) : 50, // Clamp RSI between 0-100
+          macd: Number.isFinite(macd) ? macd : 0,
+          bollinger_upper: Number.isFinite(price) ? price * 1.02 : 46000,
+          bollinger_lower: Number.isFinite(price) ? price * 0.98 : 44000,
+          sma_20: Number.isFinite(price)
+            ? price * (0.99 + Math.random() * 0.02)
+            : 45000,
           correlation: Math.min(Math.max(Math.random(), 0), 1), // Clamp between 0-1
-          liquidity: Math.max(Math.random() * 100, 0), // Ensure positive
-        });
+          liquidity: Math.max(Math.random() * 100, 0.1), // Ensure positive
+        };
+
+        chartData.push(safeItem);
       }
-      return chartData;
+
+      // Final validation of generated data
+      const validData = chartData.filter(
+        (item) =>
+          item &&
+          typeof item === "object" &&
+          Number.isFinite(item.price) &&
+          Number.isFinite(item.volume) &&
+          item.date
+      );
+
+      return validData.length > 0 ? validData : generateFallbackData();
     } catch (error) {
       console.warn("Error generating chart data:", error);
-      // Return fallback data
-      return Array.from({ length: 10 }, (_, i) => ({
-        date: `Day ${i + 1}`,
-        price: 45000,
-        volume: 1000000000,
-        volatility: 3,
-        rsi: 50,
-        macd: 0,
-        bollinger_upper: 46000,
-        bollinger_lower: 44000,
-        sma_20: 45000,
-        correlation: 0.5,
-        liquidity: 50,
-      }));
+      return generateFallbackData();
     }
   };
 
-  const chartData = generateChartData();
+  // Fallback data generator
+  const generateFallbackData = () => {
+    return Array.from({ length: 10 }, (_, i) => ({
+      date: `Day ${i + 1}`,
+      price: 45000 + i * 100,
+      volume: 1000000000 + i * 50000000,
+      volatility: 3 + i * 0.2,
+      rsi: 50 + (i % 3) * 5,
+      macd: (i % 2) * 50,
+      bollinger_upper: 46000 + i * 100,
+      bollinger_lower: 44000 + i * 100,
+      sma_20: 45000 + i * 100,
+      correlation: 0.5 + i * 0.02,
+      liquidity: 50 + i * 2,
+    }));
+  };
+
+  const chartData = useMemo(() => {
+    const data = generateChartData();
+    console.log("Generated chart data:", data.length, "items");
+    return data;
+  }, []);
 
   // Generate additional chart data sets
   const generateVolatilityData = () => {
@@ -696,208 +722,260 @@ const DataDashboardPanel = ({
   };
 
   // Scientific Chart Component with error handling
-  const ScientificChart = ({
-    title,
-    data = [],
-    type = "line",
-    color,
-    height = 200,
-    analysis,
-  }) => {
-    // Validate data to prevent null props errors
-    if (!data || !Array.isArray(data) || data.length === 0) {
+  const ScientificChart = React.memo(
+    ({ title, data = [], type = "line", color, height = 200, analysis }) => {
+      // Enhanced data validation and sanitization
+      const sanitizeData = (rawData) => {
+        if (!rawData || !Array.isArray(rawData) || rawData.length === 0) {
+          return [];
+        }
+
+        return rawData.map((item, index) => {
+          // Ensure all required fields exist and are valid
+          const sanitizedItem = {
+            date: item?.date || `Day ${index + 1}`,
+            price: Number.isFinite(item?.price) ? item.price : 45000,
+            volume: Number.isFinite(item?.volume) ? item.volume : 1000000000,
+            volatility: Number.isFinite(item?.volatility) ? item.volatility : 3,
+            rsi: Number.isFinite(item?.rsi)
+              ? Math.min(Math.max(item.rsi, 0), 100)
+              : 50,
+            macd: Number.isFinite(item?.macd) ? item.macd : 0,
+            bollinger_upper: Number.isFinite(item?.bollinger_upper)
+              ? item.bollinger_upper
+              : 46000,
+            bollinger_lower: Number.isFinite(item?.bollinger_lower)
+              ? item.bollinger_lower
+              : 44000,
+            sma_20: Number.isFinite(item?.sma_20) ? item.sma_20 : 45000,
+            correlation: Number.isFinite(item?.correlation)
+              ? Math.min(Math.max(item.correlation, 0), 1)
+              : 0.5,
+            liquidity: Number.isFinite(item?.liquidity)
+              ? Math.max(item.liquidity, 0)
+              : 50,
+          };
+
+          // Remove any undefined or null values
+          Object.keys(sanitizedItem).forEach((key) => {
+            if (
+              sanitizedItem[key] === null ||
+              sanitizedItem[key] === undefined
+            ) {
+              delete sanitizedItem[key];
+            }
+          });
+
+          return sanitizedItem;
+        });
+      };
+
+      const sanitizedData = sanitizeData(data);
+
+      // Validate sanitized data
+      if (sanitizedData.length === 0) {
+        return (
+          <Card
+            sx={{
+              background: colors.background.card,
+              border: `1px solid ${alpha(color || colors.neutral, 0.2)}`,
+              borderRadius: 3,
+              overflow: "hidden",
+              mb: 2,
+            }}
+          >
+            <CardContent sx={{ p: 3, textAlign: "center" }}>
+              <Typography variant="body2" sx={{ color: colors.text.secondary }}>
+                ⚠️ No valid data available for {title}
+              </Typography>
+            </CardContent>
+          </Card>
+        );
+      }
+
+      // Ensure color has a default value
+      const chartColor = color || colors.blue;
+
       return (
-        <Card
-          sx={{
-            background: colors.background.card,
-            border: `1px solid ${alpha(color || colors.neutral, 0.2)}`,
-            borderRadius: 3,
-            overflow: "hidden",
-            mb: 2,
-          }}
-        >
-          <CardContent sx={{ p: 3, textAlign: "center" }}>
-            <Typography variant="body2" sx={{ color: colors.text.secondary }}>
-              ⚠️ No data available for {title}
-            </Typography>
-          </CardContent>
-        </Card>
+        <ChartErrorBoundary>
+          <Card
+            sx={{
+              background: colors.background.card,
+              border: `1px solid ${alpha(chartColor, 0.2)}`,
+              borderRadius: 3,
+              overflow: "hidden",
+              mb: 2,
+              "&:hover": {
+                boxShadow: `0 8px 32px ${alpha(chartColor, 0.2)}`,
+                border: `1px solid ${alpha(chartColor, 0.4)}`,
+              },
+            }}
+          >
+            <CardContent sx={{ p: 3 }}>
+              <Box sx={{ display: "flex", alignItems: "center", mb: 2 }}>
+                <AutoAwesome sx={{ color: chartColor, fontSize: 20, mr: 1 }} />
+                <Typography
+                  variant="h6"
+                  sx={{
+                    fontWeight: 700,
+                    color: colors.text.primary,
+                    fontSize: "1rem",
+                  }}
+                >
+                  {title || "Chart"}
+                </Typography>
+              </Box>
+
+              <Box sx={{ height, mb: 2 }}>
+                <ResponsiveContainer width="100%" height="100%">
+                  {type === "line" && (
+                    <LineChart
+                      data={sanitizedData}
+                      key={`line-${sanitizedData.length}`}
+                    >
+                      <CartesianGrid
+                        strokeDasharray="3 3"
+                        stroke={alpha(chartColor, 0.1)}
+                      />
+                      <XAxis
+                        dataKey="date"
+                        stroke={colors.text.tertiary}
+                        fontSize={10}
+                      />
+                      <YAxis stroke={colors.text.tertiary} fontSize={10} />
+                      <RechartsTooltip
+                        contentStyle={{
+                          backgroundColor: colors.background.card,
+                          border: `1px solid ${alpha(chartColor, 0.3)}`,
+                          borderRadius: "8px",
+                          color: colors.text.primary,
+                        }}
+                      />
+                      <Line
+                        type="monotone"
+                        dataKey="price"
+                        stroke={chartColor}
+                        strokeWidth={2}
+                        dot={{ fill: chartColor, strokeWidth: 0, r: 3 }}
+                        activeDot={{
+                          r: 5,
+                          stroke: chartColor,
+                          strokeWidth: 2,
+                          fill: colors.background.card,
+                        }}
+                        connectNulls={false}
+                      />
+                    </LineChart>
+                  )}
+
+                  {type === "area" && (
+                    <AreaChart
+                      data={sanitizedData}
+                      key={`area-${sanitizedData.length}`}
+                    >
+                      <CartesianGrid
+                        strokeDasharray="3 3"
+                        stroke={alpha(chartColor, 0.1)}
+                      />
+                      <XAxis
+                        dataKey="date"
+                        stroke={colors.text.tertiary}
+                        fontSize={10}
+                      />
+                      <YAxis stroke={colors.text.tertiary} fontSize={10} />
+                      <RechartsTooltip
+                        contentStyle={{
+                          backgroundColor: colors.background.card,
+                          border: `1px solid ${alpha(chartColor, 0.3)}`,
+                          borderRadius: "8px",
+                          color: colors.text.primary,
+                        }}
+                      />
+                      <Area
+                        type="monotone"
+                        dataKey="volatility"
+                        stroke={chartColor}
+                        fill={`url(#gradient-${chartColor.replace("#", "")})`}
+                        connectNulls={false}
+                      />
+                      <defs>
+                        <linearGradient
+                          id={`gradient-${chartColor.replace("#", "")}`}
+                          x1="0"
+                          y1="0"
+                          x2="0"
+                          y2="1"
+                        >
+                          <stop
+                            offset="5%"
+                            stopColor={chartColor}
+                            stopOpacity={0.8}
+                          />
+                          <stop
+                            offset="95%"
+                            stopColor={chartColor}
+                            stopOpacity={0.1}
+                          />
+                        </linearGradient>
+                      </defs>
+                    </AreaChart>
+                  )}
+
+                  {type === "bar" && (
+                    <RechartsBarChart
+                      data={sanitizedData}
+                      key={`bar-${sanitizedData.length}`}
+                    >
+                      <CartesianGrid
+                        strokeDasharray="3 3"
+                        stroke={alpha(chartColor, 0.1)}
+                      />
+                      <XAxis
+                        dataKey="date"
+                        stroke={colors.text.tertiary}
+                        fontSize={10}
+                      />
+                      <YAxis stroke={colors.text.tertiary} fontSize={10} />
+                      <RechartsTooltip
+                        contentStyle={{
+                          backgroundColor: colors.background.card,
+                          border: `1px solid ${alpha(chartColor, 0.3)}`,
+                          borderRadius: "8px",
+                          color: colors.text.primary,
+                        }}
+                      />
+                      <Bar
+                        dataKey="volume"
+                        fill={chartColor}
+                        radius={[2, 2, 0, 0]}
+                      />
+                    </RechartsBarChart>
+                  )}
+                </ResponsiveContainer>
+              </Box>
+
+              {analysis && (
+                <Typography
+                  variant="caption"
+                  sx={{
+                    color: alpha(chartColor, 0.8),
+                    fontSize: "0.75rem",
+                    fontStyle: "italic",
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 1,
+                  }}
+                >
+                  <Biotech sx={{ fontSize: 14 }} />
+                  {analysis}
+                </Typography>
+              )}
+            </CardContent>
+          </Card>
+        </ChartErrorBoundary>
       );
     }
-
-    // Ensure color has a default value
-    const chartColor = color || colors.blue;
-
-    return (
-      <ChartErrorBoundary>
-        <Card
-          sx={{
-            background: colors.background.card,
-            border: `1px solid ${alpha(chartColor, 0.2)}`,
-            borderRadius: 3,
-            overflow: "hidden",
-            mb: 2,
-            "&:hover": {
-              boxShadow: `0 8px 32px ${alpha(chartColor, 0.2)}`,
-              border: `1px solid ${alpha(chartColor, 0.4)}`,
-            },
-          }}
-        >
-          <CardContent sx={{ p: 3 }}>
-            <Box sx={{ display: "flex", alignItems: "center", mb: 2 }}>
-              <AutoAwesome sx={{ color: chartColor, fontSize: 20, mr: 1 }} />
-              <Typography
-                variant="h6"
-                sx={{
-                  fontWeight: 700,
-                  color: colors.text.primary,
-                  fontSize: "1rem",
-                }}
-              >
-                {title || "Chart"}
-              </Typography>
-            </Box>
-
-            <Box sx={{ height, mb: 2 }}>
-              <ResponsiveContainer width="100%" height="100%">
-                {type === "line" && (
-                  <LineChart data={data}>
-                    <CartesianGrid
-                      strokeDasharray="3 3"
-                      stroke={alpha(chartColor, 0.1)}
-                    />
-                    <XAxis
-                      dataKey="date"
-                      stroke={colors.text.tertiary}
-                      fontSize={10}
-                    />
-                    <YAxis stroke={colors.text.tertiary} fontSize={10} />
-                    <RechartsTooltip
-                      contentStyle={{
-                        backgroundColor: colors.background.card,
-                        border: `1px solid ${alpha(chartColor, 0.3)}`,
-                        borderRadius: "8px",
-                        color: colors.text.primary,
-                      }}
-                    />
-                    <Line
-                      type="monotone"
-                      dataKey="price"
-                      stroke={chartColor}
-                      strokeWidth={2}
-                      dot={{ fill: chartColor, strokeWidth: 0, r: 3 }}
-                      activeDot={{
-                        r: 5,
-                        stroke: chartColor,
-                        strokeWidth: 2,
-                        fill: colors.background.card,
-                      }}
-                      connectNulls={false}
-                    />
-                  </LineChart>
-                )}
-
-                {type === "area" && (
-                  <AreaChart data={data}>
-                    <CartesianGrid
-                      strokeDasharray="3 3"
-                      stroke={alpha(chartColor, 0.1)}
-                    />
-                    <XAxis
-                      dataKey="date"
-                      stroke={colors.text.tertiary}
-                      fontSize={10}
-                    />
-                    <YAxis stroke={colors.text.tertiary} fontSize={10} />
-                    <RechartsTooltip
-                      contentStyle={{
-                        backgroundColor: colors.background.card,
-                        border: `1px solid ${alpha(chartColor, 0.3)}`,
-                        borderRadius: "8px",
-                        color: colors.text.primary,
-                      }}
-                    />
-                    <Area
-                      type="monotone"
-                      dataKey="volatility"
-                      stroke={chartColor}
-                      fill={`url(#gradient-${chartColor.replace("#", "")})`}
-                      connectNulls={false}
-                    />
-                    <defs>
-                      <linearGradient
-                        id={`gradient-${chartColor.replace("#", "")}`}
-                        x1="0"
-                        y1="0"
-                        x2="0"
-                        y2="1"
-                      >
-                        <stop
-                          offset="5%"
-                          stopColor={chartColor}
-                          stopOpacity={0.8}
-                        />
-                        <stop
-                          offset="95%"
-                          stopColor={chartColor}
-                          stopOpacity={0.1}
-                        />
-                      </linearGradient>
-                    </defs>
-                  </AreaChart>
-                )}
-
-                {type === "bar" && (
-                  <RechartsBarChart data={data}>
-                    <CartesianGrid
-                      strokeDasharray="3 3"
-                      stroke={alpha(chartColor, 0.1)}
-                    />
-                    <XAxis
-                      dataKey="date"
-                      stroke={colors.text.tertiary}
-                      fontSize={10}
-                    />
-                    <YAxis stroke={colors.text.tertiary} fontSize={10} />
-                    <RechartsTooltip
-                      contentStyle={{
-                        backgroundColor: colors.background.card,
-                        border: `1px solid ${alpha(chartColor, 0.3)}`,
-                        borderRadius: "8px",
-                        color: colors.text.primary,
-                      }}
-                    />
-                    <Bar
-                      dataKey="volume"
-                      fill={chartColor}
-                      radius={[2, 2, 0, 0]}
-                    />
-                  </RechartsBarChart>
-                )}
-              </ResponsiveContainer>
-            </Box>
-
-            {analysis && (
-              <Typography
-                variant="caption"
-                sx={{
-                  color: alpha(chartColor, 0.8),
-                  fontSize: "0.75rem",
-                  fontStyle: "italic",
-                  display: "flex",
-                  alignItems: "center",
-                  gap: 1,
-                }}
-              >
-                <Biotech sx={{ fontSize: 14 }} />
-                {analysis}
-              </Typography>
-            )}
-          </CardContent>
-        </Card>
-      </ChartErrorBoundary>
-    );
-  };
+  );
 
   const MetricCard = ScientificMetricCard;
 

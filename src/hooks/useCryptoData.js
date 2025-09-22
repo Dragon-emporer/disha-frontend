@@ -1,11 +1,18 @@
 import { useState, useEffect, useCallback, useRef } from "react";
-import cryptoDataService from "../services/cryptoDataService";
+import cryptoDataService from "../services/cryptoDataServiceBackend";
 import {
   DEFAULT_SYMBOL,
   VIEW_TYPES,
   REFRESH_INTERVALS,
   LOADING_STATES,
 } from "../constants";
+
+// Debug logging
+console.log("useCryptoData: cryptoDataService imported:", cryptoDataService);
+console.log(
+  "useCryptoData: available methods:",
+  Object.getOwnPropertyNames(Object.getPrototypeOf(cryptoDataService))
+);
 
 /**
  * Custom hook for managing cryptocurrency market data
@@ -93,6 +100,11 @@ export const useCryptoData = (
           : 30;
 
       // Fetch calendar data
+      console.log("About to call getCalendarData, service:", cryptoDataService);
+      console.log(
+        "getCalendarData method exists:",
+        typeof cryptoDataService.getCalendarData
+      );
       const marketData = await cryptoDataService.getCalendarData(
         symbol,
         viewType,
