@@ -21,8 +21,10 @@ import {
   TrendingUp,
   AccountCircle,
 } from "@mui/icons-material";
+import { useAuth } from "../contexts/AuthContext";
 
 const Signup = ({ onSignup, onSwitchToLogin, onClose }) => {
+  const { register } = useAuth();
   const [formData, setFormData] = useState({
     username: "",
     email: "",
@@ -75,23 +77,13 @@ const Signup = ({ onSignup, onSwitchToLogin, onClose }) => {
     try {
       const { confirmPassword, ...submitData } = formData;
 
-      const response = await fetch("http://localhost:5000/api/auth/register", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(submitData),
-      });
+      const result = await register(submitData);
 
-      const data = await response.json();
-
-      if (data.success) {
-        localStorage.setItem("token", data.token);
-        localStorage.setItem("user", JSON.stringify(data.user));
-        onSignup(data.user, data.token);
+      if (result.success) {
+        onSignup(result.user, result.token);
         onClose();
       } else {
-        setError(data.message || "Registration failed");
+        setError(result.message || "Registration failed");
       }
     } catch (error) {
       console.error("Signup error:", error);

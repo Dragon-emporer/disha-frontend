@@ -20,15 +20,18 @@ import {
   Settings,
   Dashboard,
   FiberManualRecord,
+  Person,
 } from "@mui/icons-material";
 import { useAuth } from "../contexts/AuthContext";
 import Login from "./Login";
 import Signup from "./Signup";
+import UserPage from "./UserPage";
 
 const Header = () => {
   const { user, isAuthenticated, logout, backendConnected } = useAuth();
   const [showLogin, setShowLogin] = useState(false);
   const [showSignup, setShowSignup] = useState(false);
+  const [showUserPage, setShowUserPage] = useState(false);
   const [anchorEl, setAnchorEl] = useState(null);
 
   const handleUserMenuOpen = (event) => {
@@ -46,12 +49,12 @@ const Header = () => {
 
   const handleLogin = (userData, token) => {
     setShowLogin(false);
-    console.log("User logged in:", userData);
+    console.log("User logged in successfully:", userData);
   };
 
   const handleSignup = (userData, token) => {
     setShowSignup(false);
-    console.log("User signed up:", userData);
+    console.log("User signed up successfully:", userData);
   };
 
   return (
@@ -143,6 +146,16 @@ const Header = () => {
                     </Typography>
                   </Box>
                   <Divider />
+                  <MenuItem
+                    onClick={() => {
+                      console.log("View Profile clicked");
+                      handleUserMenuClose();
+                      setShowUserPage(true);
+                    }}
+                  >
+                    <Person sx={{ mr: 2 }} />
+                    View Profile
+                  </MenuItem>
                   <MenuItem onClick={handleUserMenuClose}>
                     <Dashboard sx={{ mr: 2 }} />
                     Dashboard
@@ -215,6 +228,11 @@ const Header = () => {
           }}
           onClose={() => setShowSignup(false)}
         />
+      )}
+
+      {/* User Page Modal */}
+      {showUserPage && (
+        <UserPage open={showUserPage} onClose={() => setShowUserPage(false)} />
       )}
     </>
   );

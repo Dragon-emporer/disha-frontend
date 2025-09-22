@@ -87,7 +87,7 @@ export const AuthProvider = ({ children }) => {
         setUser(response.user);
         localStorage.setItem("token", response.token);
         localStorage.setItem("user", JSON.stringify(response.user));
-        return { success: true, user: response.user };
+        return { success: true, user: response.user, token: response.token };
       } else {
         return { success: false, message: response.message };
       }
@@ -108,7 +108,7 @@ export const AuthProvider = ({ children }) => {
         setUser(response.user);
         localStorage.setItem("token", response.token);
         localStorage.setItem("user", JSON.stringify(response.user));
-        return { success: true, user: response.user };
+        return { success: true, user: response.user, token: response.token };
       } else {
         return { success: false, message: response.message };
       }

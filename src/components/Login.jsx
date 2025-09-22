@@ -18,8 +18,10 @@ import {
   Lock,
   TrendingUp,
 } from "@mui/icons-material";
+import { useAuth } from "../contexts/AuthContext";
 
 const Login = ({ onLogin, onSwitchToSignup, onClose }) => {
+  const { login } = useAuth();
   const [formData, setFormData] = useState({
     identifier: "",
     password: "",
@@ -42,23 +44,13 @@ const Login = ({ onLogin, onSwitchToSignup, onClose }) => {
     setError("");
 
     try {
-      const response = await fetch("http://localhost:5000/api/auth/login", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(formData),
-      });
+      const result = await login(formData);
 
-      const data = await response.json();
-
-      if (data.success) {
-        localStorage.setItem("token", data.token);
-        localStorage.setItem("user", JSON.stringify(data.user));
-        onLogin(data.user, data.token);
+      if (result.success) {
+        onLogin(result.user, result.token);
         onClose();
       } else {
-        setError(data.message || "Login failed");
+        setError(result.message || "Login failed");
       }
     } catch (error) {
       console.error("Login error:", error);

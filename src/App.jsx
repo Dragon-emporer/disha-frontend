@@ -38,7 +38,6 @@ import {
 import InteractiveCalendar from "./components/InteractiveCalendar";
 import ErrorBoundary from "./components/ErrorBoundary";
 import Header from "./components/Header";
-import BackendStatusPanel from "./components/BackendStatusPanel";
 import { AuthProvider } from "./contexts/AuthContext";
 import { DEFAULT_SYMBOL, VIEW_TYPES } from "./constants";
 
@@ -597,7 +596,6 @@ function App() {
               },
             }}
           >
-            <BackendStatusPanel />
             <InteractiveCalendar
               initialSymbol={DEFAULT_SYMBOL}
               initialViewType={VIEW_TYPES.DAILY}
